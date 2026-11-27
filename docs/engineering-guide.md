@@ -3,6 +3,19 @@
 Rules for every service. Names like `Entity`, `<subdomain>` and `<other-service>` are
 placeholders; the sample services follow these rules but nothing here depends on them.
 
+## Reuse before writing
+
+Do not reinvent what already exists. In this order, take:
+
+1. what the repo already has: a dependency, a port and its adapter, a helper in `shared`;
+2. the language or framework's own feature (stdlib, FastAPI, pydantic, pydantic-settings);
+3. a popular library: about ≥ 5,000 GitHub stars or ≥ 100,000 weekly downloads, a release in
+   the last 12 months, a licence compatible with the project. Below that bar, don't add it;
+4. only then, your own code.
+
+Validation with pydantic, HTTP with httpx, retries and time handling with established
+libraries, never hand-rolled.
+
 ## Layers
 
 Clean Architecture (ports and adapters): dependencies point inward, toward `domain`.
@@ -38,6 +51,18 @@ services/<service-name>/
 - **Composition root**: `api/dependencies.py` (or `worker/runner.py`) is the only place
   that builds `infra` adapters; use cases receive ports through their constructor
 - `domain` does no I/O (network, DB, disk, processes); `infra` holds no business rules
+- **Classes where there is state or a dependency**: each use case is a class with an
+  `execute` method, and each adapter is a class implementing a port; both receive their
+  dependencies through the constructor. Module-level functions are for pure, stateless logic
+  (domain rules, small helpers) and the thin route or worker entry points
+- **No module-level state** in `domain`, `application` or `infra`: no global client,
+  connection, cache or registry. A module-level value is a named `UPPER_CASE` constant, a
+  type alias or a logger (checked by each service's `tests/test_architecture.py`); shared
+  adapters are built in the composition root
+- **No hard-coded configuration or rules in logic**: values that differ per deployment (URLs,
+  keys, limits an operator tunes) live in settings; business constraints (limits, allowed
+  values) are named constants or policies in `domain`, defined once; no magic numbers or
+  literal lists inside conditions and loops (ruff `PLR2004`)
 - **Errors**: domain errors subclass `shared.exceptions` (`NotFoundError`,
   `InvalidInputError`, `ServiceUnavailableError`); `api/app.py` maps the base classes
   to `404` / `422` / `503`
@@ -79,13 +104,19 @@ def get_entity(
 
 ## Code
 
-- Python 3.12, type hints on every signature, Google-style docstrings on public
+- Python 3.12, type hints on every signature (pyrefly), Google-style docstrings on public
   functions, methods and classes (tests exempt)
 - Naming (PEP 8): classes are nouns (`PaymentProcessor`); functions are verbs
   (`send_email`); booleans start with `is_`/`has_`/`can_`; `@property` is a noun;
   modules are nouns (`user_service.py`), entry-point scripts are verbs (`run_server.py`)
 - Functions: aim for 15–20 lines; ruff enforces complexity ≤ 10 (`C901`) and
   ≤ 40 statements (`PLR0915`)
+- Tools: ruff (`ruff.toml`: pycodestyle, pyflakes, isort, bugbear, comprehensions, pyupgrade,
+  simplify, ruff rules, complexity, docstrings, function size, magic values, async, security,
+  unused arguments, blind excepts, boolean flags, commented-out code, print, naive datetimes,
+  pathlib, returns, performance) and pyrefly (every parameter, return, lambda, container and
+  type argument typed; `@override` on overrides). Tests skip only what pytest requires:
+  docstrings, `assert`, literal expected values and fake fixture passwords
 
 ## Tests
 

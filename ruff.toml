@@ -4,7 +4,14 @@ target-version = "py312"
 line-length = 88
 
 [lint]
-select = ["E", "W", "F", "I", "B", "C4", "C90", "UP", "SIM", "RUF", "D", "PLR0915"]
+select = [
+    "E", "W", "F", "I", "B", "C4", "C90", "UP", "SIM", "RUF", "D", "PLR0915",
+    # magic values, blocking calls in async code, security (bandit), unused arguments,
+    # blind excepts, boolean positional flags, commented-out code, print, naive datetimes,
+    # os.path, and small return/performance smells
+    "PLR2004", "ASYNC", "S", "ARG", "BLE", "FBT", "ERA", "T20", "DTZ", "PTH", "RET", "PIE",
+    "PERF",
+]
 # E501: line length is owned by the formatter.
 # D100, D104: module and package docstrings are optional; functions, methods
 # and classes still require Google-style docstrings.
@@ -12,7 +19,9 @@ ignore = ["E501", "D100", "D104"]
 
 [lint.per-file-ignores]
 # Test names describe the behavior; docstrings are not required in tests.
-"**/tests/**" = ["D"]
+# pytest asserts with `assert` (S101), expected values are literals (PLR2004) and fixture
+# passwords are fake (S105-S107).
+"**/tests/**" = ["D", "S101", "PLR2004", "S105", "S106", "S107"]
 
 # Function size: complexity and statement count stand in for the
 # "split long functions" rule in docs/engineering-guide.md.

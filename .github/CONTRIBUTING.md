@@ -21,13 +21,15 @@ How work moves from issue to merged pull request. Code rules:
 - Never merge your own PR
 
 ## CI
-Three required jobs run on every PR (`.github/workflows/ci.yml`):
+Four required jobs run on every PR and every push to `main`
+(`.github/workflows/ci.yml`):
 
 | Job | Checks |
 |---|---|
-| `lint` | ruff, pyrefly on every service |
-| `test` | pytest with coverage ≥ 80% for changed services (all services when root config or `uv.lock` changes) |
-| `secret-scan` | gitleaks over the PR's commits |
+| `lint` | `pre-commit run --all-files`: ruff, pyrefly and import-linter on every service, hadolint, `uv lock` up to date, yaml/toml and file checks |
+| `test` | pytest with coverage ≥ 80% for changed services (all services when root config or `uv.lock` changes, and on `main`) |
+| `docker-build` | `docker build` of every service from `devops/Dockerfile` (no push) |
+| `secret-scan` | gitleaks over the PR's commits (on `main`: the pushed commits) |
 
 New services are picked up automatically. Never bypass CI or hooks (`--no-verify`).
 

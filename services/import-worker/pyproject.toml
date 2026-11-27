@@ -13,6 +13,9 @@ dependencies = [
 [project.scripts]
 import-worker = "import_worker.main:main"
 
+[dependency-groups]
+dev = ["import-linter==2.15"]
+
 [build-system]
 requires = ["uv_build>=0.12.0,<0.13.0"]
 build-backend = "uv_build"
@@ -31,6 +34,33 @@ filterwarnings = ["error"]
 [tool.coverage.run]
 omit = ["*/main.py"]
 
+# Layer rules from docs/engineering-guide.md, checked by `uv run lint-imports`.
+[tool.importlinter]
+root_package = "import_worker"
+
+[[tool.importlinter.contracts]]
+name = "Dependencies point inward: worker -> application | infra -> domain -> shared"
+type = "layers"
+containers = ["import_worker"]
+layers = ["worker", "application | infra", "domain", "shared"]
+
+[[tool.importlinter.contracts]]
+name = "Only worker/runner.py builds infra adapters"
+type = "forbidden"
+source_modules = ["import_worker.worker"]
+forbidden_modules = ["import_worker.infra"]
+ignore_imports = ["import_worker.worker.runner -> import_worker.infra.**"]
+
+[[tool.importlinter.contracts]]
+name = "Application features are independent"
+type = "independence"
+modules = ["import_worker.application.*"]
+
+[[tool.importlinter.contracts]]
+name = "Infra adapters are independent"
+type = "independence"
+modules = ["import_worker.infra.*"]
+
 [tool.pyrefly]
 project-includes = ["src", "tests"]
 search-path = ["src", "tests"]
@@ -38,7 +68,9 @@ search-path = ["src", "tests"]
 [tool.pyrefly.errors]
 # An unused `# pyrefly: ignore` is an error, so workarounds expire on their own.
 unused-ignore = true
-
-[[tool.pyrefly.sub-config]]
-matches = "**/tests/**"
-errors = { implicit-any = false, missing-override-decorator = false }
+# Every signature, lambda, container and type argument is typed; overrides are marked
+# (tests included).
+implicit-any = "error"
+missing-override-decorator = "error"
+unannotated-parameter = "error"
+unannotated-return = "error"

@@ -7,9 +7,12 @@ share one set of rules (`AGENTS.md`, `docs/engineering-guide.md`,
 - **uv workspace** — every service under `services/` is an independent package; one
   `uv.lock` and one `.venv` at the root.
 - **Clean Architecture** — `api|worker → application → domain ← infra`; see
-  [`docs/engineering-guide.md`](docs/engineering-guide.md).
-- **Tooling** — ruff (lint + format), pyrefly (types), pytest (coverage ≥ 80%),
-  gitleaks (secrets), hadolint (Dockerfiles), all wired into pre-commit and CI.
+  [`docs/engineering-guide.md`](docs/engineering-guide.md). import-linter enforces
+  the layer rules through `[tool.importlinter]` contracts in each service's
+  `pyproject.toml`.
+- **Tooling** — ruff (lint + format), pyrefly (types), import-linter (layers),
+  pytest (coverage ≥ 80%), gitleaks (secrets), hadolint (Dockerfiles), all wired into
+  pre-commit and CI.
 - **Samples** — three small services that work together:
 
 | Service | Kind | What it shows |
@@ -104,7 +107,8 @@ package uses underscores (`billing_service`); the environment prefix is
    `catalog-service` / `catalog_service` / `CATALOG_SERVICE_` with the new names in
    `pyproject.toml`, `README.md`, source and tests. The environment prefix must be
    unique per service, because all services read the same root `.env`.
-3. Replace the sample feature with your own; keep the layer layout.
+3. Replace the sample feature with your own; keep the layer layout and the
+   `[tool.importlinter]` contracts (rename the package in them).
 4. Add its variables to `.env.example` and a service entry to `docker-compose.yml`
    (build arg `SERVICE: <name>`).
 5. `uv sync` from the root.
@@ -118,14 +122,17 @@ no change.
 # inside a service directory
 uv run ruff check . && uv run ruff format --check .
 uv run pyrefly check --min-severity warn
+uv run lint-imports
 uv run pytest --cov=src --cov-fail-under=80
 
 # from the repository root
 uv run pre-commit run --all-files
 ```
 
-CI runs three jobs on every pull request: `lint` (ruff, pyrefly), `test` (services
-with changes) and `secret-scan` (gitleaks).
+CI runs four jobs on every pull request and every push to `main`: `lint` (every
+pre-commit hook on every file), `test` (services with changes; every service on
+`main`), `docker-build` (every service image) and `secret-scan` (gitleaks); see
+[`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md#ci).
 
 ## Documentation
 

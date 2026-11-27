@@ -17,7 +17,7 @@ repos:
       - id: detect-private-key
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.7
+    rev: v0.17.6
     hooks:
       - id: ruff-check
         args: [--fix]
@@ -31,6 +31,14 @@ repos:
         entry: bash -c 'for d in services/*/; do uv run --directory "$d" pyrefly check --min-severity warn || exit 1; done'
         language: system
         files: ^services/.*\.(py|pyi|toml)$
+        pass_filenames: false
+        require_serial: true
+      # Layer rules: [tool.importlinter] contracts in each service's pyproject.toml.
+      - id: lint-imports
+        name: import-linter (every service)
+        entry: bash -c 'for d in services/*/; do uv run --directory "$d" lint-imports || exit 1; done'
+        language: system
+        files: ^services/.*\.(py|toml)$
         pass_filenames: false
         require_serial: true
 

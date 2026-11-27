@@ -16,7 +16,8 @@ def _write(tmp_path: Path, name: str, content: str) -> None:
     (tmp_path / "inbox" / name).write_text(content, encoding="utf-8")
 
 
-def test_creates_missing_directories(tmp_path: Path, inbox: FileInbox) -> None:
+@pytest.mark.usefixtures("inbox")
+def test_creates_missing_directories(tmp_path: Path) -> None:
     for directory in ("inbox", "processed", "failed"):
         assert (tmp_path / directory).is_dir()
 

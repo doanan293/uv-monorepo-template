@@ -15,7 +15,8 @@ class Settings(BaseSettings):
         env_prefix="CATALOG_SERVICE_", env_file=".env", extra="ignore"
     )
 
-    host: str = "0.0.0.0"
+    # Loopback by default; a container sets 0.0.0.0 (docker-compose.yml).
+    host: str = "127.0.0.1"
     port: int = 8000
     log_level: str = "info"
 

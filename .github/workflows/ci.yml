@@ -2,10 +2,13 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Every commit on main gets a full run; superseded PR runs are cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -21,15 +24,14 @@ jobs:
           version: "0.12.13"
       - name: Install workspace
         run: uv sync --all-packages --locked
-      - name: Ruff
-        run: |
-          uv run ruff check .
-          uv run ruff format --check .
-      - name: Pyrefly (every service)
-        run: |
-          for d in services/*/; do
-            uv run --directory "$d" pyrefly check --min-severity warn
-          done
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+      # The same hooks as a local commit: ruff, pyrefly, import-linter, hadolint,
+      # uv-lock, yaml/toml and file checks.
+      - name: Pre-commit (every file)
+        run: uv run pre-commit run --all-files --show-diff-on-failure
 
   test:
     name: Test
@@ -47,9 +49,15 @@ jobs:
         env:
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
-          CHANGED=$(git diff --name-only "origin/${BASE_BRANCH}...HEAD")
-          # Root files (lock, tooling) affect every service.
-          ROOT_CHANGED=$(echo "$CHANGED" | grep -E '^(pyproject\.toml|uv\.lock|ruff\.toml|\.python-version)$' || true)
+          if [ -n "$BASE_BRANCH" ]; then
+            CHANGED=$(git diff --name-only "origin/${BASE_BRANCH}...HEAD")
+            # Root files (lock, tooling) affect every service.
+            ROOT_CHANGED=$(echo "$CHANGED" | grep -E '^(pyproject\.toml|uv\.lock|ruff\.toml|\.python-version)$' || true)
+          else
+            # Push to main: test every service.
+            CHANGED=""
+            ROOT_CHANGED="push"
+          fi
           TESTED=0
           for pyproject in services/*/pyproject.toml; do
             dir=$(dirname "$pyproject")
@@ -61,6 +69,20 @@ jobs:
             fi
           done
           [ "$TESTED" -eq 1 ] || echo "No service changed."
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build every service image (no push)
+        run: |
+          for dir in services/*/; do
+            service=$(basename "$dir")
+            echo "::group::Building ${service}"
+            docker build -f devops/Dockerfile --build-arg SERVICE="$service" -t "${service}:ci" .
+            echo "::endgroup::"
+          done
 
   secret-scan:
     name: Secret Scan
@@ -78,6 +100,17 @@ jobs:
       - name: Run Gitleaks
         env:
           BASE_BRANCH: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          BASE=$(git merge-base HEAD "origin/${BASE_BRANCH}")
-          gitleaks git --no-banner -c .gitleaks.toml -v --exit-code 1 --log-opts="${BASE}..HEAD"
+          if [ -n "$BASE_BRANCH" ]; then
+            BASE=$(git merge-base HEAD "origin/${BASE_BRANCH}")
+            LOG_OPTS="${BASE}..HEAD"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
+            && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            # Push: the pushed commits.
+            LOG_OPTS="${BEFORE}..HEAD"
+          else
+            # New branch or rewritten history: the whole history.
+            LOG_OPTS="HEAD"
+          fi
+          gitleaks git --no-banner -c .gitleaks.toml -v --exit-code 1 --log-opts="${LOG_OPTS}"
