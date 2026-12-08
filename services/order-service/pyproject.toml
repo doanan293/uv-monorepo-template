@@ -30,7 +30,8 @@ src = ["src", "tests"]
 testpaths = ["tests"]
 # Lets tests import shared test doubles: `from fakes import FakeItemRepository`.
 pythonpath = ["tests"]
-addopts = ["--import-mode=importlib"]
+markers = ["integration: needs a real database or network"]
+addopts = ["--import-mode=importlib", "-m", "not integration"]
 filterwarnings = ["error"]
 
 [tool.coverage.run]

@@ -4,6 +4,8 @@ from import_worker.shared.exceptions import InvalidInputError, ServiceUnavailabl
 class InvalidBatchError(InvalidInputError):
     """An import file cannot be turned into a valid batch of items."""
 
+    code = "INVALID_BATCH"
+
     def __init__(self, source: str, reason: str) -> None:
         """Build the error for one bad file.
 
@@ -18,6 +20,8 @@ class InvalidBatchError(InvalidInputError):
 class ItemRejectedError(InvalidInputError):
     """The catalog refused to create an item."""
 
+    code = "ITEM_REJECTED"
+
     def __init__(self, name: str) -> None:
         """Build the error for one refused item.
 
@@ -30,6 +34,8 @@ class ItemRejectedError(InvalidInputError):
 
 class CatalogUnavailableError(ServiceUnavailableError):
     """The catalog could not be reached; the import should be retried later."""
+
+    code = "CATALOG_UNAVAILABLE"
 
     def __init__(self) -> None:
         """Build the error with a fixed message."""

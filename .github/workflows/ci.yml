@@ -32,6 +32,9 @@ jobs:
       # uv-lock, yaml/toml and file checks.
       - name: Pre-commit (every file)
         run: uv run pre-commit run --all-files --show-diff-on-failure
+      # Every rule in docs/engineering-guide.md names an existing check.
+      - name: Guide rules
+        run: uv run pytest devops -q
 
   test:
     name: Test

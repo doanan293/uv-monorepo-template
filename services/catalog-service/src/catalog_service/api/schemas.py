@@ -20,3 +20,13 @@ class ItemResponse(BaseModel):
     id: UUID
     name: str
     created_at: datetime
+
+
+class Problem(BaseModel):
+    """An error body (RFC 9457 `application/problem+json`)."""
+
+    type: str
+    title: str
+    status: int
+    detail: str
+    code: str

@@ -29,7 +29,8 @@ def test_get_unknown_item_returns_404(client: TestClient) -> None:
     response = client.get(f"/api/v1/items/{item_id}")
 
     assert response.status_code == 404
-    assert response.json() == {"detail": f"Item {item_id} not found"}
+    assert response.json()["detail"] == f"Item {item_id} not found"
+    assert response.json()["code"] == "ITEM_NOT_FOUND"
 
 
 def test_get_item_with_invalid_uuid_returns_422(client: TestClient) -> None:

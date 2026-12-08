@@ -4,14 +4,23 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, status
 
 from catalog_service.api.dependencies import get_create_item, get_get_item
-from catalog_service.api.schemas import ItemCreateRequest, ItemResponse
+from catalog_service.api.schemas import ItemCreateRequest, ItemResponse, Problem
 from catalog_service.application.items.create_item import CreateItem
 from catalog_service.application.items.get_item import GetItem
 
 router = APIRouter(prefix="/api/v1/items", tags=["items"])
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {
+            "model": Problem,
+            "description": "Blank or too long name",
+        }
+    },
+)
 def create_item(
     body: ItemCreateRequest,
     use_case: Annotated[CreateItem, Depends(get_create_item)],
@@ -25,7 +34,10 @@ def create_item(
 
 
 @router.get(
-    "/{item_id}", responses={status.HTTP_404_NOT_FOUND: {"description": "Unknown item"}}
+    "/{item_id}",
+    responses={
+        status.HTTP_404_NOT_FOUND: {"model": Problem, "description": "Unknown item"}
+    },
 )
 def get_item(
     item_id: UUID,

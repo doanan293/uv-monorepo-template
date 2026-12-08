@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, status
 
 from order_service.api.dependencies import get_get_order, get_place_order
-from order_service.api.schemas import OrderCreateRequest, OrderResponse
+from order_service.api.schemas import OrderCreateRequest, OrderResponse, Problem
 from order_service.application.orders.get_order import GetOrder
 from order_service.application.orders.place_order import PlaceOrder
 
@@ -15,7 +15,14 @@ router = APIRouter(prefix="/api/v1/orders", tags=["orders"])
     "",
     status_code=status.HTTP_201_CREATED,
     responses={
-        status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Catalog is unavailable"}
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {
+            "model": Problem,
+            "description": "Quantity out of range or item not in the catalog",
+        },
+        status.HTTP_503_SERVICE_UNAVAILABLE: {
+            "model": Problem,
+            "description": "Catalog is unavailable",
+        },
     },
 )
 def place_order(
@@ -33,7 +40,9 @@ def place_order(
 
 @router.get(
     "/{order_id}",
-    responses={status.HTTP_404_NOT_FOUND: {"description": "Unknown order"}},
+    responses={
+        status.HTTP_404_NOT_FOUND: {"model": Problem, "description": "Unknown order"}
+    },
 )
 def get_order(
     order_id: UUID,

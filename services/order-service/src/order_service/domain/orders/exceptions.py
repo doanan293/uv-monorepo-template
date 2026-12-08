@@ -10,6 +10,8 @@ from order_service.shared.exceptions import (
 class OrderNotFoundError(NotFoundError):
     """No order exists with the requested id."""
 
+    code = "ORDER_NOT_FOUND"
+
     def __init__(self, order_id: UUID) -> None:
         """Build the error for one missing order.
 
@@ -23,6 +25,8 @@ class OrderNotFoundError(NotFoundError):
 class InvalidQuantityError(InvalidInputError):
     """An order quantity is outside the allowed range."""
 
+    code = "INVALID_QUANTITY"
+
     def __init__(self) -> None:
         """Build the error with the quantity rule in its message."""
         super().__init__("Quantity must be between 1 and 1000")
@@ -30,6 +34,8 @@ class InvalidQuantityError(InvalidInputError):
 
 class ItemNotInCatalogError(InvalidInputError):
     """An order refers to an item the catalog does not know."""
+
+    code = "ITEM_NOT_IN_CATALOG"
 
     def __init__(self, item_id: UUID) -> None:
         """Build the error for one unknown item.
@@ -43,6 +49,8 @@ class ItemNotInCatalogError(InvalidInputError):
 
 class CatalogUnavailableError(ServiceUnavailableError):
     """The catalog could not be asked whether an item exists."""
+
+    code = "CATALOG_UNAVAILABLE"
 
     def __init__(self) -> None:
         """Build the error with a fixed message."""

@@ -47,7 +47,8 @@ def test_place_order_for_unknown_item_returns_422(
     )
 
     assert response.status_code == 422
-    assert response.json() == {"detail": f"Item {item_id} is not in the catalog"}
+    assert response.json()["detail"] == f"Item {item_id} is not in the catalog"
+    assert response.json()["code"] == "ITEM_NOT_IN_CATALOG"
     assert fake_orders.orders == {}
 
 
@@ -69,7 +70,8 @@ def test_place_order_when_catalog_down_returns_503(
     )
 
     assert response.status_code == 503
-    assert response.json() == {"detail": "Catalog service is unavailable"}
+    assert response.json()["detail"] == "Catalog service is unavailable"
+    assert response.json()["code"] == "CATALOG_UNAVAILABLE"
 
 
 def test_get_unknown_order_returns_404(client: TestClient) -> None:
@@ -78,7 +80,8 @@ def test_get_unknown_order_returns_404(client: TestClient) -> None:
     response = client.get(f"/api/v1/orders/{order_id}")
 
     assert response.status_code == 404
-    assert response.json() == {"detail": f"Order {order_id} not found"}
+    assert response.json()["detail"] == f"Order {order_id} not found"
+    assert response.json()["code"] == "ORDER_NOT_FOUND"
 
 
 def test_get_order_with_invalid_uuid_returns_422(client: TestClient) -> None:

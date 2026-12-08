@@ -28,3 +28,13 @@ class OrderResponse(BaseModel):
     item_id: UUID
     quantity: int
     created_at: datetime
+
+
+class Problem(BaseModel):
+    """An error body (RFC 9457 `application/problem+json`)."""
+
+    type: str
+    title: str
+    status: int
+    detail: str
+    code: str

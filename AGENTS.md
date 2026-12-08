@@ -19,7 +19,8 @@ template are samples — follow the rules, not their names.
   uv run pytest --cov=src --cov-fail-under=80
   ```
 - Layer rules are contracts in the service's `[tool.importlinter]`; fix the import,
-  never loosen or `ignore_imports` a contract to make `lint-imports` pass
+  never loosen a contract or add `ignore_imports` (the composition root's single entry is
+  the only one)
 - Fix lint and type errors in code: no `# noqa`, `# type: ignore`, `# pyrefly: ignore`,
   and no disabled rules
 - Never write secrets into files other than `.env`

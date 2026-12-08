@@ -8,10 +8,14 @@
 """
 
 import ast
+import tomllib
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 PACKAGE = next(p for p in SRC.iterdir() if p.is_dir() and (p / "__init__.py").exists())
+PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
+ENTRY = "worker"
+ROOT = "runner"
 STATE_FREE_LAYERS = ("domain", "application", "infra")
 STATELESS_FACTORIES = frozenset({"logging.getLogger", "getLogger"})
 
@@ -96,3 +100,14 @@ def test_module_state_check_catches_globals(tmp_path: Path) -> None:
     )
     found = _module_state(module, root=tmp_path)
     assert [entry.split(" ")[1] for entry in found] == ["client", "cache"]
+
+
+def test_only_the_composition_root_is_ignored() -> None:
+    """The one `ignore_imports` entry is the composition root that builds adapters."""
+    config = tomllib.loads(PYPROJECT.read_text())
+    ignored = [
+        entry
+        for contract in config["tool"]["importlinter"]["contracts"]
+        for entry in contract.get("ignore_imports", [])
+    ]
+    assert ignored == [f"{PACKAGE.name}.{ENTRY}.{ROOT} -> {PACKAGE.name}.infra.**"]

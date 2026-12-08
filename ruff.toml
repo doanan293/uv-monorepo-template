@@ -22,6 +22,7 @@ ignore = ["E501", "D100", "D104"]
 # pytest asserts with `assert` (S101), expected values are literals (PLR2004) and fixture
 # passwords are fake (S105-S107).
 "**/tests/**" = ["D", "S101", "PLR2004", "S105", "S106", "S107"]
+"devops/test_*.py" = ["D", "S101"]
 
 # Function size: complexity and statement count stand in for the
 # "split long functions" rule in docs/engineering-guide.md.
